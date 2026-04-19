@@ -44,12 +44,18 @@ provider:
             - "arn:aws:execute-api:${self:provider.region}:*:*/${sls:stage}/*"
 
 plugins:
-  - serverless-plugin-typescript
+  - serverless-esbuild
   - serverless-offline
 
 custom:
-  serverlessPluginTypescript:
-    tsConfigFileLocation: "./tsconfig.json"
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    target: node20
+    platform: node
+    exclude:
+      - "@aws-sdk/*"
 
 functions:
   wsConnect:

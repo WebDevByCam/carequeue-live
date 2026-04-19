@@ -1,9 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "export",
+  trailingSlash: true,
   transpilePackages: ["@carequeue/shared"],
-  // Static export produces /out — ideal for S3, CloudFront, or Vercel.
-  // Client-side routing works because every page generates its own HTML.
+  // trailingSlash: true makes Next.js output patient/index.html instead of
+  // patient.html. S3 static website hosting serves index.html for directory
+  // paths, so /patient/ resolves correctly without CloudFront error pages.
 };
 
 module.exports = nextConfig;
