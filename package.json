@@ -1,0 +1,23 @@
+{
+  "name": "carequeue-live",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Real-time patient concierge system",
+  "scripts": {
+    "dev:frontend": "pnpm --filter @carequeue/frontend dev",
+    "dev:backend": "pnpm --filter @carequeue/backend dev",
+    "build": "pnpm -r build",
+    "build:shared": "pnpm --filter @carequeue/shared build",
+    "build:frontend": "pnpm --filter @carequeue/frontend build",
+    "build:backend": "pnpm --filter @carequeue/backend build",
+    "deploy:backend": "pnpm build:shared && pnpm --filter @carequeue/backend deploy",
+    "deploy:backend:prod": "pnpm build:shared && pnpm --filter @carequeue/backend deploy:prod",
+    "build:frontend:static": "pnpm build:shared && pnpm --filter @carequeue/frontend build",
+    "lint": "pnpm -r lint",
+    "clean": "pnpm -r clean"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

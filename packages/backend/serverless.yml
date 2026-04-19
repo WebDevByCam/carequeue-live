@@ -1,0 +1,161 @@
+service: carequeue-live
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  memorySize: 256
+  timeout: 10
+  environment:
+    CONNECTIONS_TABLE: ${self:service}-connections-${sls:stage}
+    QUEUE_SESSIONS_TABLE: ${self:service}-queue-sessions-${sls:stage}
+    WEBSOCKET_ENDPOINT:
+      Fn::Join:
+        - ""
+        - - "https://"
+          - Ref: WebsocketsApi
+          - ".execute-api."
+          - ${self:provider.region}
+          - ".amazonaws.com/"
+          - ${sls:stage}
+  websocketsApiRouteSelectionExpression: $request.body.action
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:DeleteItem
+            - dynamodb:UpdateItem
+            - dynamodb:Query
+            - dynamodb:Scan
+          Resource:
+            - !GetAtt ConnectionsTable.Arn
+            - !GetAtt QueueSessionsTable.Arn
+            - !Join ["", [!GetAtt QueueSessionsTable.Arn, "/index/*"]]
+        - Effect: Allow
+          Action:
+            - execute-api:ManageConnections
+          Resource:
+            - "arn:aws:execute-api:${self:provider.region}:*:*/${sls:stage}/*"
+
+plugins:
+  - serverless-plugin-typescript
+  - serverless-offline
+
+custom:
+  serverlessPluginTypescript:
+    tsConfigFileLocation: "./tsconfig.json"
+
+functions:
+  wsConnect:
+    handler: src/handlers/connect.handler
+    events:
+      - websocket:
+          route: $connect
+
+  wsDisconnect:
+    handler: src/handlers/disconnect.handler
+    events:
+      - websocket:
+          route: $disconnect
+
+  wsDefault:
+    handler: src/handlers/default.handler
+    events:
+      - websocket:
+          route: $default
+
+  wsRegisterClient:
+    handler: src/handlers/registerClient.handler
+    events:
+      - websocket:
+          route: registerClient
+
+  wsSubmitIntake:
+    handler: src/handlers/submitIntake.handler
+    events:
+      - websocket:
+          route: submitIntake
+
+  wsUpdateStatus:
+    handler: src/handlers/updateStatus.handler
+    events:
+      - websocket:
+          route: updateStatus
+
+  wsRequestQueueSnapshot:
+    handler: src/handlers/requestQueueSnapshot.handler
+    events:
+      - websocket:
+          route: requestQueueSnapshot
+
+  wsPing:
+    handler: src/handlers/ping.handler
+    events:
+      - websocket:
+          route: ping
+
+resources:
+  Resources:
+    ConnectionsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:service}-connections-${sls:stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: connectionId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: connectionId
+            KeyType: HASH
+        TimeToLiveSpecification:
+          AttributeName: ttl
+          Enabled: true
+
+    QueueSessionsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:service}-queue-sessions-${sls:stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: sessionId
+            AttributeType: S
+          - AttributeName: department
+            AttributeType: S
+          - AttributeName: triageSort
+            AttributeType: S
+        KeySchema:
+          - AttributeName: sessionId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          # triageSort = zero-padded (100 - triageScore) + "#" + createdAt
+          # This gives us: higher triage score first, then FIFO within same score
+          - IndexName: department-triage-index
+            KeySchema:
+              - AttributeName: department
+                KeyType: HASH
+              - AttributeName: triageSort
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+        TimeToLiveSpecification:
+          AttributeName: ttl
+          Enabled: true
+
+  Outputs:
+    WebSocketApiUrl:
+      Description: WebSocket API URL
+      Value:
+        Fn::Join:
+          - ""
+          - - "wss://"
+            - Ref: WebsocketsApi
+            - ".execute-api."
+            - ${self:provider.region}
+            - ".amazonaws.com/"
+            - ${sls:stage}

@@ -1,0 +1,31 @@
+{
+  "name": "@carequeue/backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist .serverless",
+    "dev": "serverless offline --stage dev",
+    "deploy": "pnpm build && serverless deploy --stage dev",
+    "deploy:prod": "pnpm build && serverless deploy --stage prod",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.600.0",
+    "@aws-sdk/client-dynamodb": "^3.600.0",
+    "@aws-sdk/lib-dynamodb": "^3.600.0",
+    "@carequeue/shared": "workspace:*",
+    "uuid": "^10.0.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.140",
+    "@types/node": "^20.19.39",
+    "@types/uuid": "^10.0.0",
+    "rimraf": "^6.0.0",
+    "serverless": "^3.39.0",
+    "serverless-offline": "^13.6.0",
+    "serverless-plugin-typescript": "^2.1.5",
+    "typescript": "^5.5.0"
+  }
+}
